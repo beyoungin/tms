@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Time Motion Study</title>
+<meta name="claude:search" content="Stopwatch time and motion study with phone camera. Record one full activity, tap to mark each step, review the video, and see standard time and time-driven activity based cost per step. Export CSV and video. Interface in Indonesian.">
+<style>
+:root{color-scheme:light;--bg:#f3f5f6;--panel:#fff;--ink:#132029;--mute:#5a6872;--line:#d9e0e4;--acc:#ffbf1f;--stop:#c93434;--va:#1f8a5b;--nn:#d98e04;--nv:#d04545;box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f171c;--panel:#18232a;--ink:#e9eff2;--mute:#97a8b2;--line:#2c3b44}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f171c;--panel:#18232a;--ink:#e9eff2;--mute:#97a8b2;--line:#2c3b44}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,sans-serif}
+main{max-width:560px;margin:auto;padding:20px 16px 40px}[hidden]{display:none!important}
+h1{font-size:2.25rem;line-height:1.1;letter-spacing:-.03em;margin:8px 0 12px}h2{font-size:1.3rem;margin:44px 0 6px}p{margin:0;color:var(--mute)}
+label{display:block;margin-top:16px;font-size:.85rem;font-weight:600;color:var(--mute)}
+input,select{width:100%;min-height:44px;padding:8px 12px;font:inherit;font-weight:400;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px}
+label input,label select{margin-top:6px}
+button{font:inherit;font-weight:650;min-height:46px;padding:10px 14px;width:100%;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);cursor:pointer}
+button:active{transform:scale(.98)}:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.main{background:var(--acc);border-color:var(--acc);color:#1d1600}.row{display:flex;gap:8px;margin-top:10px}
+details{margin-top:14px}summary{cursor:pointer;color:var(--mute);padding:8px 0}
+#list{counter-reset:s}.item{display:flex;gap:8px;align-items:center;margin-top:8px}
+#list .item::before{counter-increment:s;content:counter(s);width:22px;text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}
+.item button{width:auto;min-width:46px;flex:none}#saved .item button:first-child{flex:1;text-align:left;font-weight:500}
+#add{border-style:dashed;background:none;color:var(--mute)}
+#rec{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;background:#0b1115;color:#fff;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px calc(env(safe-area-inset-bottom,0px) + 14px)}
+.view{flex:1;min-height:0}#live{width:100%;height:100%;object-fit:contain}
+#clock{font-size:clamp(3rem,16vw,5rem);font-weight:750;line-height:1.1;text-align:center;font-variant-numeric:tabular-nums}
+#now{text-align:center;font-size:1.3rem;font-weight:650}#upnext{text-align:center;color:#a9bac3;min-height:1.5em}
+#rec.live #clock::before{content:"";display:inline-block;width:14px;height:14px;margin-right:10px;vertical-align:middle;border-radius:50%;background:#ff4d4d}
+#rec.paused #clock{color:#ffbf1f}#rec button:not(.main){background:#1c2a32;border-color:#33464f;color:#fff}
+#next,#start{min-height:76px;font-size:1.5rem}
+.stage{position:sticky;top:env(safe-area-inset-top,0px);z-index:2;background:var(--bg);padding:8px 0}
+.stage video{display:block;width:100%;max-height:34vh;background:#000;border-radius:12px}
+#bar{display:flex;gap:2px;height:18px;margin-top:8px}#bar button{min-height:0;min-width:3px;padding:0;border:0;border-radius:3px;background:#8a9aa4}
+[data-k=VA]{--k:var(--va)}[data-k=NNVA]{--k:var(--nn)}[data-k=NVA]{--k:var(--nv)}#bar button[data-k]:not([data-k=""]){background:var(--k)}
+.step{border-bottom:1px solid var(--line);border-left:4px solid var(--k,transparent);padding:20px 0 20px 12px;scroll-margin-top:50vh}
+.step.on{background:var(--panel);box-shadow:inset 0 0 0 2px var(--acc)}.step .row{margin-top:0;align-items:center}.step button{width:auto;min-width:44px;flex:none}
+.dur{display:flex;justify-content:space-between;gap:8px;margin:8px 2px;font-variant-numeric:tabular-nums}.dur b{font-size:1.3rem}.dur span{color:var(--mute);font-size:.9rem;text-align:right}
+.end{display:flex;align-items:center;gap:8px;margin-top:8px}.end input{width:100px;margin:0}
+#total{margin:32px 0;white-space:pre-line;line-height:1.8}#total::first-line{font-size:2rem;font-weight:750}
+#csv,#vid,#again{background:none}
+small{color:var(--mute)}
+#msg{position:fixed;z-index:9;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);max-width:520px;margin:auto;padding:12px;border-radius:10px;background:var(--stop);color:#fff}#msg:empty{display:none}
+@media(min-width:860px){main:has(#setup:not([hidden])){max-width:980px}#setup{display:grid;grid-template-columns:2fr 3fr;gap:64px;align-items:start}#setup header{position:sticky;top:32px}#setup h1{font-size:3rem}main:has(#review:not([hidden])){max-width:1150px}#review{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:24px;align-items:start}.stage{top:12px}.stage video{max-height:72vh}.side>label:first-child{margin-top:8px}}
+</style>
+</head>
+<body>
+<main>
+<section id="setup">
+<header><h1>Time motion study</h1>
+<p>Rekam satu aktivitas penuh, lalu lihat waktu tiap tahapnya.</p></header>
+<div>
+<label>Nama aktivitas<input id="name" value="Membuka kardus paket"></label>
+<h2>Tahapan kerja</h2>
+<p>Boleh dikosongkan dan diisi saat memutar ulang.</p>
+<div id="list"></div>
+<div class="row"><button id="add">Tambah tahap</button></div>
+<details><summary>Pengaturan rekam</summary>
+<label>Fungsi tombol kedua<select id="mode"><option value="jeda">Jeda (waktu tidak dihitung)</option><option value="lanjut">Tandai tahap lanjutan</option></select></label></details>
+<div class="row"><button class="main" id="open">Buka kamera</button></div>
+<div class="row"><button id="up">Upload video</button><button id="nocam">Stopwatch saja</button></div>
+<input type="file" id="file" accept="video/*" hidden>
+<div id="saved"></div>
+</div>
+</section>
+<section id="rec" hidden>
+<div id="clock">00:00.0</div><div id="now"></div><div id="upnext"></div>
+<div class="view"><video id="live" muted playsinline autoplay></video></div>
+<div class="row"><button class="main" id="start">Mulai rekam</button></div>
+<div id="ctl" hidden>
+<div class="row"><button class="main" id="next">Lanjut</button></div>
+<div class="row"><button id="second">Jeda</button><button id="done">Selesai</button></div>
+</div>
+<div class="row"><button id="back">Batal</button></div>
+</section>
+<section id="review" hidden>
+<div class="stage">
+<video id="play" controls playsinline></video>
+<div class="row"><button class="main" id="split">Tandai akhir tahap di posisi video</button></div>
+<div id="bar"></div>
+</div>
+<div class="side">
+<label>Nama aktivitas<input id="title"></label>
+<div><small id="stat" role="status"></small></div>
+<small>Ketuk nomor tahap untuk memutar dari awal tahap. Ubah angka “selesai di detik” untuk menggeser penanda.</small>
+<div id="steps"></div>
+<div id="total"></div>
+<details><summary>Hitung waktu standar dan biaya (opsional)</summary>
+<label>Allowance (%)<input id="allow" type="number" min="0"></label>
+<label>Tarif per menit (Rp)<input id="rate" type="number" min="0"></label></details>
+<div class="row"><button id="csv">Unduh CSV</button><button id="vid">Unduh video</button></div>
+<div class="row"><button id="again">Rekam lagi</button></div>
+</div>
+</section>
+<div id="msg" role="alert"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let stream,recorder,chunks=[],blob,data,names=[],marks=[],acc=0,t0=0,running=false,started=false,tick,lastTap=0,dl,lock;
+const KEY='tms';
+const show=id=>{['setup','rec','review'].forEach(s=>$(s).hidden=s!==id);$('msg').textContent='';scrollTo(0,0);if(id==='setup')list()};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const elapsed=()=>acc+(running?performance.now()-t0:0);
+const fmt=ms=>{const t=Math.floor(ms/100);return String(Math.floor(t/600)).padStart(2,'0')+':'+String(Math.floor(t/10)%60).padStart(2,'0')+'.'+t%10};
+const stepName=i=>names[i]||'Tahap '+(i+1);
+function paint(){$('clock').textContent=fmt(elapsed());$('now').textContent=(marks.length+1)+'. '+stepName(marks.length);$('upnext').textContent=names[marks.length+1]?'Berikutnya: '+names[marks.length+1]:'';$('rec').classList.toggle('live',running);$('rec').classList.toggle('paused',started&&!running)}
+function stopCam(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('live').srcObject=null}
+function reset(){clearInterval(tick);acc=0;marks=[];running=started=false;$('ctl').hidden=true;$('start').hidden=false;$('second').textContent=$('mode').value==='jeda'?'Jeda':'Tandai tahap';names=[...document.querySelectorAll('#list input')].map(i=>i.value.trim()).filter(Boolean);paint()}
+async function openRec(cam){
+ reset();show('rec');$('live').hidden=!cam;
+ if(!cam)return;
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}}});$('live').srcObject=stream}
+ catch(e){$('live').hidden=true;$('msg').textContent='Kamera tidak bisa dibuka di sini. Buka link ini di Chrome atau Safari dan izinkan kamera. Stopwatch tetap bisa dipakai.'}
+}
+function addItem(v=''){const d=document.createElement('div');d.className='item';d.innerHTML='<input placeholder="Nama tahap" aria-label="Nama tahap"><button aria-label="Hapus tahap">✕</button>';d.querySelector('input').value=v;d.querySelector('button').onclick=()=>d.remove();$('list').append(d);return d}
+['Ambil kardus dan cutter','Potong lakban','Buka flap','Keluarkan ranpak','Keluarkan paket','Singkirkan kardus'].forEach(addItem);
+$('add').onclick=()=>addItem().querySelector('input').focus();
+$('allow').onchange=$('rate').onchange=()=>{data.allow=+$('allow').value||0;data.rate=+$('rate').value||0;render()};
+$('open').onclick=()=>openRec(true);
+$('nocam').onclick=()=>openRec(false);
+$('start').onclick=async()=>{
+ blob=null;chunks=[];recorder=null;
+ if(stream&&window.MediaRecorder){
+  const type=['video/mp4','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+  recorder=new MediaRecorder(stream,type?{mimeType:type,videoBitsPerSecond:2500000}:{});
+  recorder.ondataavailable=e=>chunks.push(e.data);recorder.start(1000);
+ }
+ t0=performance.now();running=started=true;tick=setInterval(paint,100);
+ $('start').hidden=true;$('ctl').hidden=false;
+ try{lock=await navigator.wakeLock.request('screen')}catch(e){}
+};
+function mark(){
+ const now=performance.now();if(!running||now-lastTap<500)return;lastTap=now;
+ marks.push(elapsed());paint();if(navigator.vibrate)navigator.vibrate(60);
+}
+$('next').onclick=mark;$('live').onclick=mark;
+$('second').onclick=()=>{
+ if($('mode').value==='lanjut')return mark();
+ if(running){acc=elapsed();running=false;recorder&&recorder.pause();$('second').textContent='Teruskan'}
+ else{t0=performance.now();running=true;recorder&&recorder.resume();$('second').textContent='Jeda'}
+ paint();
+};
+function finish(){
+ const total=elapsed();running=false;acc=total;clearInterval(tick);
+ const ends=[...marks,total];
+ data={id:Date.now(),name:$('name').value||'Aktivitas',rate:0,allow:0,steps:ends.map((e,i)=>({n:stepName(i),end:e/1000}))};
+ const open=()=>{stopCam();lock&&lock.release().catch(()=>{});review()};
+ if(recorder){recorder.onstop=()=>{blob=new Blob(chunks,{type:recorder.mimeType});open()};recorder.stop()}else open();
+}
+$('done').onclick=finish;
+$('back').onclick=()=>{if(started&&$('back').textContent==='Batal'){$('back').textContent='Ketuk lagi untuk membatalkan';setTimeout(()=>$('back').textContent='Batal',3000);return}
+ if(recorder&&recorder.state!=='inactive'){recorder.onstop=null;recorder.stop()}clearInterval(tick);running=false;stopCam();show('setup')};
+const rows=()=>data.steps.map((s,i)=>{const obs=s.end-(i?data.steps[i-1].end:0),std=obs*(1+data.allow/100);return{n:s.n,c:s.c||'',obs,std,cost:std/60*data.rate}});
+const rp=v=>'Rp'+Math.round(v).toLocaleString('id-ID');
+let dbp;
+const openDb=()=>dbp||(dbp=new Promise((ok,no)=>{const q=indexedDB.open(KEY,1);q.onupgradeneeded=()=>q.result.createObjectStore('rec',{keyPath:'id'});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}));
+async function idb(mode,fn){const db=await openDb();return new Promise((ok,no)=>{const t=db.transaction('rec',mode),q=fn(t.objectStore('rec'));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error)})}
+async function save(){
+ const item={...data,blob};$('stat').textContent='Menyimpan...';
+ try{await idb('readwrite',s=>s.put(item));$('stat').textContent=item.blob?'Video dan hasil tersimpan di HP ini.':'Hasil tersimpan di HP ini (tanpa video).';return true}
+ catch(e){$('stat').textContent='Gagal menyimpan, mungkin memori penuh. Unduh videonya sekarang.';return false}
+}
+async function list(){
+ let all;const box=$('saved');
+ try{all=await idb('readonly',s=>s.getAll())}catch(e){box.textContent='Penyimpanan tidak tersedia di browser ini.';return}
+ box.textContent='';if(!all.length)return;
+ const h=document.createElement('h2');h.textContent='Rekaman tersimpan';box.append(h);
+ all.reverse().forEach(r=>{const d=document.createElement('div');d.className='item';
+  const o=document.createElement('button'),x=document.createElement('button');o.style.width='100%';
+  o.textContent=r.name+', '+new Date(r.id).toLocaleString('id-ID',{dateStyle:'short',timeStyle:'short'})+(r.blob?'':' (tanpa video)');
+  o.onclick=()=>{const{blob:b,...rest}=r;blob=b||null;data=rest;review()};
+  x.textContent='✕';x.setAttribute('aria-label','Hapus rekaman');
+  x.onclick=async()=>{if(x.textContent==='✕'){x.textContent='Hapus?';setTimeout(()=>x.textContent='✕',3000);return}await idb('readwrite',s=>s.delete(r.id));list()};
+  d.append(o,x);box.append(d)});
+}
+function render(){
+ const r=rows(),max=Math.max(...r.map(x=>x.obs)),sum=(k,l=r)=>l.reduce((a,x)=>a+x[k],0),all=sum('obs');
+ $('bar').innerHTML=r.map((x,i)=>`<button data-go="${i}" data-k="${x.c}" style="flex:${x.obs} 1 0" title="${esc(x.n)}" aria-label="Putar ${esc(x.n)}"></button>`).join('');
+ $('steps').innerHTML=r.map((x,i)=>`<div class="step" data-k="${x.c}"><div class="row"><button data-go="${i}" aria-label="Putar tahap ${i+1}">${i+1}</button><input data-n="${i}" value="${esc(x.n)}" aria-label="Nama tahap">${r.length>1?`<button data-del="${i}" aria-label="Gabungkan tahap">✕</button>`:''}</div>
+ <div class="dur"><b>${x.obs.toFixed(1)} dtk</b><span>${Math.round(x.obs/all*100)||0}% dari total${x.obs===max&&r.length>1?', terlama':''}${data.allow?`<br>standar ${x.std.toFixed(1)} dtk`:''}${data.rate?`<br>${rp(x.cost)}`:''}</span></div>
+ <select data-c="${i}" aria-label="Kategori tahap">${[['','Kategori belum diisi'],['VA','Bernilai tambah (VA)'],['NNVA','Perlu, tanpa nilai tambah (NNVA)'],['NVA','Pemborosan (NVA)']].map(([v,t])=>`<option value="${v}" ${x.c===v?'selected':''}>${t}</option>`).join('')}</select>
+ <label class="end">Selesai di detik<input type="number" step="0.1" data-end="${i}" value="${data.steps[i].end.toFixed(1)}" ${i===r.length-1?'disabled':''}></label></div>`).join('');
+ const cats=['VA','NNVA','NVA'].map(c=>[c,sum('obs',r.filter(x=>x.c===c))]).filter(c=>c[1]).map(([c,v])=>`${c} ${v.toFixed(1)} dtk`).join(', ');
+ $('total').textContent=`Total ${all.toFixed(1)} dtk`+(cats?'\n'+cats:'')+(data.allow?`\nWaktu standar ${sum('std').toFixed(1)} dtk`:'')+(data.rate?`\nBiaya ${rp(sum('cost'))}`:'');
+ $('allow').value=data.allow||'';$('rate').value=data.rate||'';
+ save();
+}
+function review(){
+ show('review');$('title').value=data.name;
+ const v=$('play');if(v.src)URL.revokeObjectURL(v.src);v.removeAttribute('src');
+ if(blob){v.src=URL.createObjectURL(blob);v.onloadedmetadata=()=>{if(v.duration===Infinity){v.currentTime=1e7;v.ontimeupdate=()=>{v.ontimeupdate=null;v.currentTime=0}}}}else v.load();
+ v.hidden=$('vid').hidden=$('split').hidden=!blob;render();
+}
+$('bar').onclick=e=>$('steps').onclick(e);
+$('steps').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.go!==undefined){if(blob){const i=+b.dataset.go;$('play').currentTime=i?data.steps[i-1].end:0;$('play').play()}return}
+ const i=+b.dataset.del,s=data.steps;
+ if(i===s.length-1)s[i-1].end=s[i].end;
+ s.splice(i,1);render()};
+$('steps').onchange=e=>{const d=e.target.dataset,s=data.steps;
+ if(d.c!==undefined)s[d.c].c=e.target.value;
+ else if(d.n!==undefined)s[d.n].n=e.target.value;
+ else{const i=+d.end,v=+e.target.value;if(v>(i?s[i-1].end:0)&&v<s[i+1].end)s[i].end=v}
+ render()};
+$('split').onclick=()=>{const t=$('play').currentTime,s=data.steps,i=s.findIndex((x,k)=>t>(k?s[k-1].end:0)+.2&&t<x.end-.2);
+ if(i<0){$('msg').textContent='Geser video ke tengah sebuah tahap dulu.';return}
+ $('msg').textContent='';const last=i===s.length-1;s.splice(i,0,{...s[i],end:t});
+ s[i+1]={...s[i+1],n:(last&&data.plan&&data.plan[i+1])||'Tahap baru',c:''};render()};
+$('play').addEventListener('timeupdate',()=>{if(!data)return;const t=$('play').currentTime,i=data.steps.findIndex(s=>t<s.end);document.querySelectorAll('.step').forEach((el,k)=>el.classList.toggle('on',k===i))});
+$('title').onchange=e=>{data.name=e.target.value||'Aktivitas';save()};
+$('up').onclick=()=>$('file').click();
+$('file').onchange=e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ const v=document.createElement('video'),url=URL.createObjectURL(f);v.preload='metadata';
+ const fail=()=>{URL.revokeObjectURL(url);$('msg').textContent='Video ini tidak bisa dibaca di browser ini. Coba format MP4 (H.264).'};
+ const use=()=>{if(!isFinite(v.duration)||!v.duration)return;v.onloadedmetadata=v.ondurationchange=null;URL.revokeObjectURL(url);
+  const plan=[...document.querySelectorAll('#list input')].map(i=>i.value.trim()).filter(Boolean);
+  blob=f;data={id:Date.now(),name:$('name').value||'Aktivitas',rate:0,allow:0,plan,steps:[{n:plan[0]||'Tahap 1',end:v.duration}]};review()};
+ v.onerror=fail;v.ondurationchange=use;
+ v.onloadedmetadata=()=>{if(v.duration===Infinity)v.currentTime=1e7;else use()};
+ v.src=url;
+};
+async function download(filename,content){
+ $('msg').textContent='';
+ try{
+  if(dl)await dl.save({filename,data:content});
+  else if(!window.claude){const a=document.createElement('a');a.href=URL.createObjectURL(content instanceof Blob?content:new Blob([content],{type:'text/csv'}));a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+  else throw 0}
+ catch(e){$('msg').textContent='File belum tersimpan. Coba lagi, atau buka link ini di browser HP.'}
+}
+const file=()=>data.name.replace(/[^\w-]+/g,'-');
+$('csv').onclick=()=>{const q=s=>'"'+String(s).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
+ const head=['No','Tahap','Kategori','Observasi (dtk)'];if(data.allow)head.push('Standar (dtk)');if(data.rate)head.push('Biaya (Rp)');
+ download(file()+'.csv',[head.join(','),...rows().map((x,i)=>{const c=[i+1,q(x.n),q(x.c),x.obs.toFixed(2)];if(data.allow)c.push(x.std.toFixed(2));if(data.rate)c.push(Math.round(x.cost));return c.join(',')})].join('\n'))};
+$('vid').onclick=()=>blob&&download(file()+(blob.type.includes('mp4')?'.mp4':'.webm'),blob);
+$('again').onclick=()=>show('setup');
+(async()=>{try{const old=JSON.parse(localStorage.getItem(KEY));if(old){await idb('readwrite',s=>s.put({...old,id:Date.now()}));localStorage.removeItem(KEY)}}catch(e){}list()})();
+(async()=>{try{dl=window.claude&&await window.claude.use('downloads')}catch(e){}})();
+</script>
+</body>
+</html>
